@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LSTM Forest Report Integration Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status.good { background-color: #d4edda; color: #155724; }
+        .status.error { background-color: #f8d7da; color: #721c24; }
+        .endpoint-test {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .response {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .image-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .image-container img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🌲 LSTM Forest Report Integration Test</h1>
+    
+    <div class="container">
+        <h2>Server Status</h2>
+        <div id="server-status" class="status">Checking server...</div>
+        <button onclick="checkHealth()">Check Health</button>
+    </div>
+
+    <div class="container">
+        <h2>Current Forest Prediction</h2>
+        <div id="prediction-data" class="response">Loading...</div>
+        <button onclick="getCurrentPrediction()">Get Latest Prediction</button>
+    </div>
+
+    <div class="container">
+        <h2>LSTM Analysis Overview</h2>
+        <div id="analysis-data" class="response">Loading...</div>
+        <button onclick="getLSTMAnalysis()">Get LSTM Analysis</button>
+    </div>
+
+    <div class="container">
+        <h2>LSTM Report Image</h2>
+        <div class="image-container">
+            <img id="report-image" src="/api/lstm-report-image" alt="LSTM Forest Report" 
+                 onerror="this.style.display='none'; document.getElementById('image-error').style.display='block';">
+            <div id="image-error" style="display:none; color: #721c24;">
+                ❌ LSTM report image not found
+            </div>
+        </div>
+        <button onclick="loadReportImage()">Reload Image</button>
+    </div>
+
+    <div class="container">
+        <h2>LSTM Report Data</h2>
+        <div id="report-data" class="response">Loading...</div>
+        <button onclick="getReportData()">Get Report Data</button>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+
+        async function makeRequest(endpoint) {
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`);
+                const data = await response.json();
+                return { success: true, data };
+            } catch (error) {
+                return { success: false, error: error.message };
+            }
+        }
+
+        async function checkHealth() {
+            const result = await makeRequest('/health');
+            const statusDiv = document.getElementById('server-status');
+            
+            if (result.success) {
+                statusDiv.className = 'status good';
+                statusDiv.textContent = `✅ Server is running - Model loaded: ${result.data.model_loaded}`;
+            } else {
+                statusDiv.className = 'status error';
+                statusDiv.textContent = `❌ Server error: ${result.error}`;
+            }
+        }
+
+        async function getCurrentPrediction() {
+            const result = await makeRequest('/latest');
+            const dataDiv = document.getElementById('prediction-data');
+            
+            if (result.success) {
+                dataDiv.textContent = JSON.stringify(result.data, null, 2);
+            } else {
+                dataDiv.textContent = `Error: ${result.error}`;
+            }
+        }
+
+        async function getLSTMAnalysis() {
+            const result = await makeRequest('/lstm-analysis');
+            const dataDiv = document.getElementById('analysis-data');
+            
+            if (result.success) {
+                dataDiv.textContent = JSON.stringify(result.data, null, 2);
+            } else {
+                dataDiv.textContent = `Error: ${result.error}`;
+            }
+        }
+
+        async function getReportData() {
+            const result = await makeRequest('/lstm-report-data');
+            const dataDiv = document.getElementById('report-data');
+            
+            if (result.success) {
+                dataDiv.textContent = JSON.stringify(result.data, null, 2);
+            } else {
+                dataDiv.textContent = `Error: ${result.error}`;
+            }
+        }
+
+        function loadReportImage() {
+            const img = document.getElementById('report-image');
+            const errorDiv = document.getElementById('image-error');
+            
+            img.style.display = 'block';
+            errorDiv.style.display = 'none';
+            img.src = `${API_BASE}/lstm-report-image?t=${Date.now()}`;
+        }
+
+        // Auto-load data on page load
+        window.onload = function() {
+            checkHealth();
+            getCurrentPrediction();
+            getLSTMAnalysis();
+            getReportData();
+        };
+    </script>
+</body>
+</html>
